@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marion Video Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);min-height:100vh;color:#fff}
+.container{max-width:1400px;margin:0 auto;padding:20px}
+header{text-align:center;padding:25px 0;border-bottom:2px solid rgba(255,255,255,0.1);margin-bottom:25px}
+h1{font-size:2.3em;background:linear-gradient(90deg,#e94560,#f39c12,#9b59b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:8px}
+.subtitle{color:#aaa;font-size:1em}
+.week-tabs{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.week-tab{padding:10px 20px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:10px;cursor:pointer;transition:all 0.3s;font-size:0.9em}
+.week-tab:hover{background:rgba(233,69,96,0.2)}
+.week-tab.active{background:linear-gradient(135deg,#e94560,#9b59b6);border-color:transparent;font-weight:600}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.kpi-card{background:rgba(255,255,255,0.05);border-radius:12px;padding:18px;text-align:center;border:1px solid rgba(255,255,255,0.1);transition:transform 0.3s}
+.kpi-card:hover{transform:translateY(-4px);box-shadow:0 8px 25px rgba(233,69,96,0.2)}
+.kpi-value{font-size:1.8em;font-weight:bold;margin-bottom:4px}
+.kpi-label{color:#aaa;font-size:0.8em;text-transform:uppercase;letter-spacing:1px}
+.kpi-change{font-size:0.8em;margin-top:6px;padding:3px 8px;border-radius:10px;display:inline-block}
+.kpi-change.up{background:rgba(46,204,113,0.2);color:#2ecc71}
+.kpi-change.down{background:rgba(231,76,60,0.2);color:#e74c3c}
+.kpi-card.spend .kpi-value{color:#2ecc71}
+.kpi-card.creas .kpi-value{color:#3498db}
+.kpi-card.ai .kpi-value{color:#9b59b6}
+.kpi-card.derived .kpi-value{color:#f39c12}
+.filters{background:rgba(255,255,255,0.05);border-radius:12px;padding:12px 15px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.filter-group{display:flex;flex-direction:column;gap:3px}
+.filter-group label{font-size:0.7em;color:#aaa;text-transform:uppercase}
+.filter-group select{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:7px 10px;border-radius:6px;font-size:0.85em;cursor:pointer;min-width:120px}
+.filter-group select option{background:#1a1a2e}
+.filter-group select:focus{outline:none;border-color:#e94560}
+.top-creas{background:rgba(255,255,255,0.05);border-radius:12px;padding:20px;margin-bottom:20px;border:1px solid rgba(255,255,255,0.1)}
+.top-creas h3{margin-bottom:15px;font-size:1.2em}
+.crea-list{display:flex;flex-direction:column;gap:10px}
+.crea-item{display:flex;align-items:center;gap:12px;padding:12px;background:rgba(255,255,255,0.03);border-radius:10px;transition:background 0.3s}
+.crea-item:hover{background:rgba(255,255,255,0.08)}
+.crea-rank{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:1.1em;flex-shrink:0}
+.crea-rank.gold{background:linear-gradient(135deg,#f39c12,#e67e22)}
+.crea-rank.silver{background:linear-gradient(135deg,#bdc3c7,#95a5a6)}
+.crea-rank.bronze{background:linear-gradient(135deg,#e67e22,#d35400)}
+.crea-rank.normal{background:rgba(255,255,255,0.1)}
+.crea-info{flex:1}
+.crea-name{font-weight:600;font-size:1em;margin-bottom:3px}
+.crea-name a{color:#3498db;text-decoration:none}
+.crea-name a:hover{text-decoration:underline}
+.crea-meta{color:#aaa;font-size:0.8em}
+.crea-stats{text-align:right}
+.crea-week-spend{font-size:1.1em;font-weight:600;color:#2ecc71}
+.crea-alltime{color:#aaa;font-size:0.8em}
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:15px;margin-bottom:20px}
+.chart-card{background:rgba(255,255,255,0.05);border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.1)}
+.chart-card h3{margin-bottom:12px;font-size:1em}
+.chart-container{position:relative;height:250px}
+.table-card{background:rgba(255,255,255,0.05);border-radius:12px;padding:18px;border:1px solid rgba(255,255,255,0.1);overflow-x:auto;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-size:0.85em}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.1)}
+th{background:rgba(233,69,96,0.2);font-weight:600;text-transform:uppercase;font-size:0.75em}
+tr:hover{background:rgba(255,255,255,0.05)}
+.badge{display:inline-block;padding:2px 6px;border-radius:8px;font-size:0.7em;font-weight:600}
+.badge-ai{background:#9b59b6}
+.badge-non-ai{background:#3498db}
+.badge-direct{background:#2ecc71}
+.badge-derived{background:#f39c12}
+footer{text-align:center;padding:20px 0;color:#666;font-size:0.8em;border-top:1px solid rgba(255,255,255,0.1);margin-top:10px}
+@media(max-width:768px){.charts-grid{grid-template-columns:1fr}h1{font-size:1.6em}.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Marion Video Production Dashboard</h1>
+    <p class="subtitle">Performance des creas video et IA</p>
+  </header>
+
+  <div class="week-tabs" id="weekTabs"></div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card spend">
+      <div class="kpi-value" id="kpi-spend">-</div>
+      <div class="kpi-label">Total Spend</div>
+      <div id="kpi-spend-change"></div>
+    </div>
+    <div class="kpi-card creas">
+      <div class="kpi-value" id="kpi-creas">-</div>
+      <div class="kpi-label">Creas</div>
+      <div id="kpi-creas-change"></div>
+    </div>
+    <div class="kpi-card ai">
+      <div class="kpi-value" id="kpi-ai">-</div>
+      <div class="kpi-label">Creas AI</div>
+      <div id="kpi-ai-change"></div>
+    </div>
+    <div class="kpi-card derived">
+      <div class="kpi-value" id="kpi-derived">-</div>
+      <div class="kpi-label">Derivees</div>
+      <div id="kpi-derived-change"></div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <div class="filter-group">
+      <label>Jeu</label>
+      <select id="gameFilter" onchange="updateDashboard()">
+        <option value="all">Tous</option>
+        <option value="Sand Loop">Sand Loop</option>
+        <option value="Marble Sort">Marble Sort</option>
+        <option value="Castle Clashers">Castle Clashers</option>
+        <option value="Paper.io 2">Paper.io 2</option>
+        <option value="Mob Control">Mob Control</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Network</label>
+      <select id="networkFilter" onchange="updateDashboard()">
+        <option value="all">Tous</option>
+        <option value="Meta">Meta</option>
+        <option value="TikTok">TikTok</option>
+        <option value="Google">Google</option>
+        <option value="Other Networks">Autres</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Type</label>
+      <select id="aiFilter" onchange="updateDashboard()">
+        <option value="all">Tous</option>
+        <option value="AI">AI</option>
+        <option value="Non-AI">Non-AI</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Source</label>
+      <select id="sourceFilter" onchange="updateDashboard()">
+        <option value="all">Toutes</option>
+        <option value="Marion Direct">Direct</option>
+        <option value="Derived from Marion">Derivees</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="top-creas">
+    <h3>Top 5 Creas de la Semaine</h3>
+    <div class="crea-list" id="topCreasList"></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h3>Spend par Jeu</h3>
+      <div class="chart-container"><canvas id="spendByGameChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Spend par Network</h3>
+      <div class="chart-container"><canvas id="spendByNetworkChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>AI vs Non-AI</h3>
+      <div class="chart-container"><canvas id="aiChart"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <h3>Direct vs Derivees</h3>
+      <div class="chart-container"><canvas id="sourceChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <table>
+      <thead>
+        <tr><th>Jeu</th><th>Network</th><th>Source</th><th>Type</th><th>Creas</th><th>Spend</th><th>CTR</th></tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <footer>Dashboard Marion Hermant | Voodoo Growth Analytics</footer>
+</div>
+
+<script>
+const weeksConfig = {
+  "week_2026_22": {
+    "label": "Sem. 22 (25-31 Mai)",
+    "start": "2026-05-25",
+    "end": "2026-05-31",
+    "data": [
+      {"game_name":"Castle Clashers","network_group":"Google","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":1,"total_spend":23.06,"ctr_pct":0.11},
+      {"game_name":"Castle Clashers","network_group":"Meta","crea_source":"Marion Direct","ai_flag":"AI","nb_creas":1,"total_spend":19.94,"ctr_pct":0.63},
+      {"game_name":"Castle Clashers","network_group":"Meta","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":6,"total_spend":278.74,"ctr_pct":0.81},
+      {"game_name":"Castle Clashers","network_group":"Other Networks","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":6,"total_spend":157.17,"ctr_pct":0.65},
+      {"game_name":"Castle Clashers","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"AI","nb_creas":1,"total_spend":40.14,"ctr_pct":2.86},
+      {"game_name":"Castle Clashers","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":10,"total_spend":494.54,"ctr_pct":56.24},
+      {"game_name":"Castle Clashers","network_group":"TikTok","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":2,"total_spend":95.25,"ctr_pct":0.64},
+      {"game_name":"Marble Sort","network_group":"Google","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":2,"total_spend":80.83,"ctr_pct":0.79},
+      {"game_name":"Marble Sort","network_group":"Google","crea_source":"Marion Direct","ai_flag":"AI","nb_creas":1,"total_spend":16.01,"ctr_pct":0.79},
+      {"game_name":"Marble Sort","network_group":"Google","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":1,"total_spend":107.06,"ctr_pct":1.61},
+      {"game_name":"Marble Sort","network_group":"Meta","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":6,"total_spend":0.07,"ctr_pct":0.0},
+      {"game_name":"Marble Sort","network_group":"Meta","crea_source":"Marion Direct","ai_flag":"AI","nb_creas":7,"total_spend":220.17,"ctr_pct":12.26},
+      {"game_name":"Marble Sort","network_group":"Meta","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":6,"total_spend":79.08,"ctr_pct":12.8},
+      {"game_name":"Marble Sort","network_group":"Other Networks","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":3,"total_spend":179.97,"ctr_pct":2.21},
+      {"game_name":"Marble Sort","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":12,"total_spend":1995.68,"ctr_pct":2.34},
+      {"game_name":"Marble Sort","network_group":"TikTok","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":2,"total_spend":1695.53,"ctr_pct":1.1},
+      {"game_name":"Marble Sort","network_group":"TikTok","crea_source":"Marion Direct","ai_flag":"AI","nb_creas":7,"total_spend":318.3,"ctr_pct":0.16},
+      {"game_name":"Marble Sort","network_group":"TikTok","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":3,"total_spend":374.08,"ctr_pct":1.74},
+      {"game_name":"Mob Control","network_group":"Other Networks","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":7,"total_spend":8.9,"ctr_pct":2.64},
+      {"game_name":"Mob Control","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":3,"total_spend":0.0,"ctr_pct":0.0},
+      {"game_name":"Mob Control","network_group":"TikTok","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":2,"total_spend":3.31,"ctr_pct":1.56},
+      {"game_name":"Paper.io 2","network_group":"Google","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":1,"total_spend":7.05,"ctr_pct":0.13},
+      {"game_name":"Paper.io 2","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":9,"total_spend":1499.8,"ctr_pct":80.3},
+      {"game_name":"Paper.io 2","network_group":"TikTok","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":2,"total_spend":66.42,"ctr_pct":1.93},
+      {"game_name":"Sand Loop","network_group":"Google","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":1,"total_spend":14.45,"ctr_pct":0.28},
+      {"game_name":"Sand Loop","network_group":"Google","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":27,"total_spend":3787.16,"ctr_pct":0.28},
+      {"game_name":"Sand Loop","network_group":"Meta","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":9,"total_spend":0.0,"ctr_pct":0},
+      {"game_name":"Sand Loop","network_group":"Meta","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":23,"total_spend":15381.16,"ctr_pct":1.88},
+      {"game_name":"Sand Loop","network_group":"Other Networks","crea_source":"Derived from Marion","ai_flag":"AI","nb_creas":1,"total_spend":0.0,"ctr_pct":0.0},
+      {"game_name":"Sand Loop","network_group":"Other Networks","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":18,"total_spend":57.26,"ctr_pct":1.84},
+      {"game_name":"Sand Loop","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":25,"total_spend":258.43,"ctr_pct":1.17}
+    ],
+    "top_creas": [
+      {"rank":1,"game":"Sand Loop","name":"INF8541","source":"Marion Direct","ai":"Non-AI","week_spend":9736.69,"all_time":533534.39,"url":"https://vgp-assets.voodoo.io/business/1273cc72-8114-4a03-9f7a-112941b16638/assets/a66d8832-be61-4b1f-a0a7-f0dc3673ced2/variants/1a072c74-ba15-4e4f-b226-3983a8b69e80/INF8541-01.mp4"},
+      {"rank":2,"game":"Sand Loop","name":"INF8868","source":"Marion Direct","ai":"Non-AI","week_spend":6098.59,"all_time":56992.81,"url":""}
+    ]
+  },
+  "week_2026_21": {
+    "label": "Sem. 21 (18-24 Mai)",
+    "start": "2026-05-18",
+    "end": "2026-05-24",
+    "data": [
+      {"game_name":"Castle Clashers","network_group":"Meta","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":2,"total_spend":189.6,"ctr_pct":12.04},
+      {"game_name":"Marble Sort","network_group":"Other Networks","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":3,"total_spend":312.3,"ctr_pct":1.6},
+      {"game_name":"Marble Sort","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":12,"total_spend":831.24,"ctr_pct":2.27},
+      {"game_name":"Marble Sort","network_group":"TikTok","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":2,"total_spend":3351.66,"ctr_pct":1.51},
+      {"game_name":"Marble Sort","network_group":"TikTok","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":2,"total_spend":436.11,"ctr_pct":2.38},
+      {"game_name":"Mob Control","network_group":"Other Networks","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":7,"total_spend":15.36,"ctr_pct":2.02},
+      {"game_name":"Mob Control","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":3,"total_spend":0.0,"ctr_pct":0.0},
+      {"game_name":"Mob Control","network_group":"TikTok","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":2,"total_spend":5.39,"ctr_pct":0.89},
+      {"game_name":"Paper.io 2","network_group":"Google","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":1,"total_spend":1.13,"ctr_pct":0.14},
+      {"game_name":"Paper.io 2","network_group":"Meta","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":1,"total_spend":0.03,"ctr_pct":0.0},
+      {"game_name":"Paper.io 2","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":10,"total_spend":1032.0,"ctr_pct":74.76},
+      {"game_name":"Paper.io 2","network_group":"TikTok","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":2,"total_spend":180.32,"ctr_pct":2.03},
+      {"game_name":"Sand Loop","network_group":"Google","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":1,"total_spend":28.52,"ctr_pct":1.69},
+      {"game_name":"Sand Loop","network_group":"Google","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":25,"total_spend":3055.89,"ctr_pct":0.44},
+      {"game_name":"Sand Loop","network_group":"Meta","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":4,"total_spend":25.56,"ctr_pct":3.33},
+      {"game_name":"Sand Loop","network_group":"Meta","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":22,"total_spend":24324.2,"ctr_pct":2.08},
+      {"game_name":"Sand Loop","network_group":"Other Networks","crea_source":"Derived from Marion","ai_flag":"Non-AI","nb_creas":25,"total_spend":94.23,"ctr_pct":4.65},
+      {"game_name":"Sand Loop","network_group":"Other Networks","crea_source":"Marion Direct","ai_flag":"Non-AI","nb_creas":26,"total_spend":402.1,"ctr_pct":1.83}
+    ],
+    "top_creas": []
+  }
+};
+
+let currentWeek = 'week_2026_22';
+let spendByGameChart, spendByNetworkChart, aiChart, sourceChart;
+
+const gameColors = {
+  'Sand Loop': '#e94560',
+  'Marble Sort': '#f39c12',
+  'Castle Clashers': '#3498db',
+  'Paper.io 2': '#2ecc71',
+  'Mob Control': '#9b59b6'
+};
+
+const networkColors = {
+  'Meta': '#1877F2',
+  'TikTok': '#00f2ea',
+  'Google': '#EA4335',
+  'Other Networks': '#95a5a6'
+};
+
+function initWeekTabs() {
+  const c = document.getElementById('weekTabs');
+  Object.keys(weeksConfig).sort().reverse().forEach(k => {
+    const t = document.createElement('div');
+    t.className = 'week-tab' + (k === currentWeek ? ' active' : '');
+    t.textContent = weeksConfig[k].label;
+    t.onclick = () => selectWeek(k);
+    c.appendChild(t);
+  });
+}
+
+function selectWeek(k) {
+  currentWeek = k;
+  document.querySelectorAll('.week-tab').forEach((t, i) => {
+    const keys = Object.keys(weeksConfig).sort().reverse();
+    t.classList.toggle('active', keys[i] === k);
+  });
+  updateDashboard();
+}
+
+function getFilteredData(k) {
+  const d = weeksConfig[k]?.data || [];
+  const gf = document.getElementById('gameFilter').value;
+  const nf = document.getElementById('networkFilter').value;
+  const af = document.getElementById('aiFilter').value;
+  const sf = document.getElementById('sourceFilter').value;
+  return d.filter(r => {
+    if (gf !== 'all' && r.game_name !== gf) return false;
+    if (nf !== 'all' && r.network_group !== nf) return false;
+    if (af !== 'all' && r.ai_flag !== af) return false;
+    if (sf !== 'all' && r.crea_source !== sf) return false;
+    return true;
+  });
+}
+
+function calcKPIs(d) {
+  return {
+    spend: d.reduce((s, r) => s + r.total_spend, 0),
+    creas: d.reduce((s, r) => s + r.nb_creas, 0),
+    ai: d.filter(r => r.ai_flag === 'AI').reduce((s, r) => s + r.nb_creas, 0),
+    derived: d.filter(r => r.crea_source === 'Derived from Marion').reduce((s, r) => s + r.nb_creas, 0)
+  };
+}
+
+function formatChange(c, p) {
+  if (!p || p === 0) return '';
+  const pct = ((c - p) / p * 100).toFixed(0);
+  const up = c >= p;
+  return `<span class="kpi-change ${up ? 'up' : 'down'}">${up ? '▲' : '▼'} ${Math.abs(pct)}%</span>`;
+}
+
+function updateKPIs() {
+  const cd = getFilteredData(currentWeek);
+  const pk = Object.keys(weeksConfig).sort().reverse().find(k => k < currentWeek);
+  const pd = pk ? getFilteredData(pk) : [];
+  const c = calcKPIs(cd);
+  const p = calcKPIs(pd);
+  document.getElementById('kpi-spend').textContent = '$' + (c.spend / 1000).toFixed(1) + 'K';
+  document.getElementById('kpi-creas').textContent = c.creas;
+  document.getElementById('kpi-ai').textContent = c.ai;
+  document.getElementById('kpi-derived').textContent = c.derived;
+  document.getElementById('kpi-spend-change').innerHTML = formatChange(c.spend, p.spend);
+  document.getElementById('kpi-creas-change').innerHTML = formatChange(c.creas, p.creas);
+  document.getElementById('kpi-ai-change').innerHTML = formatChange(c.ai, p.ai);
+  document.getElementById('kpi-derived-change').innerHTML = formatChange(c.derived, p.derived);
+}
+
+function updateTopCreas() {
+  const c = document.getElementById('topCreasList');
+  const creas = weeksConfig[currentWeek]?.top_creas || [];
+  if (creas.length === 0) {
+    c.innerHTML = '<div style="color:#aaa;padding:10px">Top 5 non disponible pour cette semaine</div>';
+    return;
+  }
+  c.innerHTML = creas.slice(0, 5).map((cr, i) => {
+    const rc = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : 'normal';
+    const lk = cr.url ? `<a href="${cr.url}" target="_blank">${cr.name}</a>` : cr.name;
+    return `<div class="crea-item">
+      <div class="crea-rank ${rc}">${i + 1}</div>
+      <div class="crea-info">
+        <div class="crea-name">${lk}</div>
+        <div class="crea-meta">${cr.game} - ${cr.source}</div>
+      </div>
+      <div class="crea-stats">
+        <div class="crea-week-spend">$${cr.week_spend.toLocaleString('en-US', {minimumFractionDigits: 0})}</div>
+        <div class="crea-alltime">All-time: $${(cr.all_time / 1000).toFixed(1)}K</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function aggregateBy(d, k) {
+  const r = {};
+  d.forEach(x => { r[x[k]] = (r[x[k]] || 0) + x.total_spend; });
+  return r;
+}
+
+function updateCharts() {
+  const d = getFilteredData(currentWeek);
+  const sbg = aggregateBy(d, 'game_name');
+  spendByGameChart.data.labels = Object.keys(sbg);
+  spendByGameChart.data.datasets[0].data = Object.values(sbg);
+  spendByGameChart.data.datasets[0].backgroundColor = Object.keys(sbg).map(g => gameColors[g] || '#666');
+  spendByGameChart.update();
+
+  const sbn = aggregateBy(d, 'network_group');
+  spendByNetworkChart.data.labels = Object.keys(sbn);
+  spendByNetworkChart.data.datasets[0].data = Object.values(sbn);
+  spendByNetworkChart.data.datasets[0].backgroundColor = Object.keys(sbn).map(n => networkColors[n] || '#666');
+  spendByNetworkChart.update();
+
+  const ai = aggregateBy(d, 'ai_flag');
+  aiChart.data.labels = Object.keys(ai);
+  aiChart.data.datasets[0].data = Object.values(ai);
+  aiChart.update();
+
+  const src = aggregateBy(d, 'crea_source');
+  sourceChart.data.labels = Object.keys(src).map(s => s === 'Marion Direct' ? 'Direct' : 'Derivees');
+  sourceChart.data.datasets[0].data = Object.values(src);
+  sourceChart.update();
+}
+
+function updateTable() {
+  const d = getFilteredData(currentWeek);
+  const tb = document.getElementById('tableBody');
+  tb.innerHTML = d.sort((a, b) => b.total_spend - a.total_spend).map(r => {
+    const sb = r.crea_source === 'Marion Direct' ? 'badge-direct' : 'badge-derived';
+    const ab = r.ai_flag === 'AI' ? 'badge-ai' : 'badge-non-ai';
+    return `<tr>
+      <td>${r.game_name}</td>
+      <td>${r.network_group}</td>
+      <td><span class="badge ${sb}">${r.crea_source === 'Marion Direct' ? 'Direct' : 'Deriv.'}</span></td>
+      <td><span class="badge ${ab}">${r.ai_flag}</span></td>
+      <td>${r.nb_creas}</td>
+      <td>$${r.total_spend.toLocaleString('en-US', {minimumFractionDigits: 2})}</td>
+      <td>${r.ctr_pct ? r.ctr_pct.toFixed(2) + '%' : '-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function updateDashboard() {
+  updateKPIs();
+  updateTopCreas();
+  updateCharts();
+  updateTable();
+}
+
+function initCharts() {
+  const opts = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { labels: { color: '#fff' } } }
+  };
+  spendByGameChart = new Chart(document.getElementById('spendByGameChart'), {
+    type: 'bar',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderRadius: 6 }] },
+    options: {
+      ...opts,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { color: '#aaa', callback: v => '$' + (v / 1000).toFixed(0) + 'K' }, grid: { color: 'rgba(255,255,255,0.1)' } },
+        x: { ticks: { color: '#aaa' }, grid: { display: false } }
+      }
+    }
+  });
+  spendByNetworkChart = new Chart(document.getElementById('spendByNetworkChart'), {
+    type: 'doughnut',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: ['#1877F2', '#00f2ea', '#EA4335', '#95a5a6'], borderWidth: 0 }] },
+    options: opts
+  });
+  aiChart = new Chart(document.getElementById('aiChart'), {
+    type: 'doughnut',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: ['#9b59b6', '#3498db'], borderWidth: 0 }] },
+    options: opts
+  });
+  sourceChart = new Chart(document.getElementById('sourceChart'), {
+    type: 'doughnut',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: ['#2ecc71', '#f39c12'], borderWidth: 0 }] },
+    options: opts
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initWeekTabs();
+  initCharts();
+  updateDashboard();
+});
+</script>
+</body>
+</html>
